@@ -61,3 +61,16 @@ jobs:
         run: |
           cd docs
           make html
+
+  required-ci:
+    name: "Required CI (Test)"
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs: ["build-and-test", "test-docs"]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require CI to succeed
+        env:
+          JOB_RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          jq -e 'any(.[]; . == "success") and all(.[]; . == "success" or . == "skipped")' <<< "$JOB_RESULTS"
